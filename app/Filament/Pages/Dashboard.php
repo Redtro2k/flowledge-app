@@ -3,14 +3,19 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Widgets\CashFlowChartWidget;
+use App\Filament\Widgets\BillingOverviewStats;
 use App\Filament\Widgets\DashboardAccountWidget;
 use App\Filament\Widgets\DashboardOverviewStats;
 use App\Filament\Widgets\ExpenseCategoryChartWidget;
 use App\Filament\Widgets\ExpenseOverviewStats;
 use App\Filament\Widgets\HolderDistributionChartWidget;
+use App\Filament\Widgets\LoanAnalyticsWidget;
+use App\Filament\Widgets\LoanOverviewStats;
+use App\Filament\Widgets\LoanTransactionsWidget;
 use App\Filament\Widgets\RecentTransactionsWidget;
 use App\Filament\Widgets\SavingsGoalsWidget;
 use App\Filament\Widgets\UpcomingExpensesWidget;
+use App\Filament\Widgets\BillingTransactionsWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Tabs;
@@ -69,6 +74,22 @@ class Dashboard extends BaseDashboard
                                 Grid::make($this->getColumns())
                                     ->schema($this->getWidgetsSchemaComponents($this->getExpenseWidgets())),
                             ]),
+                        Tab::make('Loans')
+                            ->icon('heroicon-o-credit-card')
+                            ->badge(fn (): int => $this->getLoansTabBadge())
+                            ->badgeColor('info')
+                            ->schema([
+                                Grid::make($this->getColumns())
+                                    ->schema($this->getWidgetsSchemaComponents($this->getLoanWidgets())),
+                            ]),
+                        Tab::make('Billings')
+                            ->icon('heroicon-o-bolt')
+                            ->badge(fn (): int => $this->getBillingsTabBadge())
+                            ->badgeColor('primary')
+                            ->schema([
+                                Grid::make($this->getColumns())
+                                    ->schema($this->getWidgetsSchemaComponents($this->getBillingWidgets())),
+                            ]),
                     ]),
             ]);
     }
@@ -101,6 +122,23 @@ class Dashboard extends BaseDashboard
         ];
     }
 
+    protected function getLoanWidgets(): array
+    {
+        return [
+            LoanOverviewStats::class,
+            LoanAnalyticsWidget::class,
+            LoanTransactionsWidget::class,
+        ];
+    }
+
+    protected function getBillingWidgets(): array
+    {
+        return [
+            BillingOverviewStats::class,
+            BillingTransactionsWidget::class,
+        ];
+    }
+
     protected function getSavingsTabBadge(): int
     {
         return \App\Models\Entries\Saving::query()
@@ -117,6 +155,22 @@ class Dashboard extends BaseDashboard
         return \App\Models\Expense::query()
             ->where('user_id', auth()->id())
             ->where('status', 'pending')
+            ->count();
+    }
+
+    protected function getLoansTabBadge(): int
+    {
+        return \App\Models\Loan::query()
+            ->where('user_id', auth()->id())
+            ->where('status', \App\Models\Loan::STATUS_ACTIVE)
+            ->count();
+    }
+
+    protected function getBillingsTabBadge(): int
+    {
+        return \App\Models\Billing::query()
+            ->where('user_id', auth()->id())
+            ->whereIn('status', ['pending', 'overdue'])
             ->count();
     }
 }

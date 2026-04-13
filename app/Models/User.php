@@ -3,21 +3,22 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Account\Holder;
+use App\Models\Entries\Saving;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Filament\Models\Contracts\HasAvatar;
-use Illuminate\Support\Facades\Storage;
-use App\Models\Account\Holder;
 
-
-#[Fillable(['name', 'email', 'password', 'avatar_url'])]
+#[Fillable(['name', 'username', 'email', 'password', 'avatar_url'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements HasAvatar
 {
@@ -35,6 +36,13 @@ class User extends Authenticatable implements HasAvatar
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    protected function username(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => filled($value) ? Str::lower($value) : null,
+        );
     }
 
     public function getFilamentAvatarUrl(): ?string
@@ -103,7 +111,7 @@ class User extends Authenticatable implements HasAvatar
      */
     public function ownedSavings()
     {
-        return $this->hasMany(\App\Models\Entries\Saving::class, 'owner_id');
+        return $this->hasMany(Saving::class, 'owner_id');
     }
 
     /**
@@ -111,9 +119,9 @@ class User extends Authenticatable implements HasAvatar
      */
     public function savings()
     {
-        return $this->belongsToMany(\App\Models\Entries\Saving::class, 'savings_users')
-                    ->withPivot('role')
-                    ->withTimestamps();
+        return $this->belongsToMany(Saving::class, 'savings_users')
+            ->withPivot('role')
+            ->withTimestamps();
     }
 
     /**
@@ -121,10 +129,10 @@ class User extends Authenticatable implements HasAvatar
      */
     public function contributedSavings()
     {
-        return $this->belongsToMany(\App\Models\Entries\Saving::class, 'savings_users')
-                    ->wherePivot('role', 'contributor')
-                    ->withPivot('role')
-                    ->withTimestamps();
+        return $this->belongsToMany(Saving::class, 'savings_users')
+            ->wherePivot('role', 'contributor')
+            ->withPivot('role')
+            ->withTimestamps();
     }
 
     /**
@@ -133,5 +141,10 @@ class User extends Authenticatable implements HasAvatar
     public function billings()
     {
         return $this->hasMany(Billing::class);
+    }
+
+    public function loans()
+    {
+        return $this->hasMany(Loan::class);
     }
 }

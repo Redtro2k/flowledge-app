@@ -30,6 +30,15 @@ class BillingForm
                             ->maxLength(255)
                             ->suffixIcon('heroicon-o-folder'),
 
+                        TextInput::make('amount')
+                            ->label('Amount')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->step(0.01)
+                            ->prefix('PHP')
+                            ->required()
+                            ->helperText('Default amount to use when paying this billing.'),
+
                         Toggle::make('is_recurring')
                             ->label('Is Recurring')
                             ->helperText('Check if this billing repeats over time')

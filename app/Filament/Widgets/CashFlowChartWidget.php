@@ -18,7 +18,7 @@ class CashFlowChartWidget extends ChartWidget
 
     protected ?string $heading = '30-Day Cash Flow';
 
-    protected ?string $description = 'Money moving in and out of your holders, including savings funding.';
+    protected ?string $description = 'Money moving in and out of your holders, including savings, loans, and billing payments.';
 
     protected function getData(): array
     {

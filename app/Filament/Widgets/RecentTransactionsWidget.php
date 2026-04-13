@@ -6,7 +6,6 @@ use App\Models\Transactions;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
-use Illuminate\Database\Eloquent\Builder;
 
 class RecentTransactionsWidget extends TableWidget
 {
@@ -69,6 +68,21 @@ class RecentTransactionsWidget extends TableWidget
         if ($transactionableClass === \App\Models\Expense::class) {
             return match ($state) {
                 'debit' => 'Expense Payment',
+                default => ucfirst($state),
+            };
+        }
+
+        if ($transactionableClass === \App\Models\Billing::class) {
+            return match ($state) {
+                'debit' => 'Billing Payment',
+                default => ucfirst($state),
+            };
+        }
+
+        if ($transactionableClass === \App\Models\Loan::class) {
+            return match ($record->category) {
+                \App\Models\Loan::TRANSACTION_CATEGORY_DISBURSEMENT => 'Loan Disbursement',
+                \App\Models\Loan::TRANSACTION_CATEGORY_REPAYMENT => 'Loan Repayment',
                 default => ucfirst($state),
             };
         }

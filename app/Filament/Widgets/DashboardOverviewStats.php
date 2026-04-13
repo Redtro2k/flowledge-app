@@ -3,7 +3,9 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Account\Holder;
+use App\Models\Billing;
 use App\Models\Entries\Saving;
+use App\Models\Loan;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,12 +31,22 @@ class DashboardOverviewStats extends StatsOverviewWidget
                     ->orWhereHas('users', fn (Builder $subQuery) => $subQuery->where('users.id', $userId));
             })
             ->get();
+        $loans = Loan::query()
+            ->where('user_id', $userId)
+            ->get();
+        $billings = Billing::query()
+            ->where('user_id', $userId)
+            ->get();
 
         $totalHolderBalance = $holders->sum(fn (Holder $holder): float => (float) $holder->current_balance);
         $totalSaved = (float) $savings->sum('current_amount');
         $activeGoals = $savings->where('status', 'active');
         $atRiskGoals = $activeGoals->filter(fn (Saving $saving): bool => $this->isGoalAtRisk($saving))->count();
         $averageProgress = round((float) $activeGoals->avg('progress_percentage'), 1);
+        $activeLoanBalance = (float) $loans
+            ->where('status', Loan::STATUS_ACTIVE)
+            ->sum(fn (Loan $loan): float => (float) $loan->current_balance);
+        $pendingBillings = $billings->whereIn('status', ['pending', 'overdue']);
 
         return [
             Stat::make('Active Holder Balance', 'PHP ' . number_format($totalHolderBalance, 2))
@@ -53,6 +65,14 @@ class DashboardOverviewStats extends StatsOverviewWidget
                 ->description('Need extra funding attention')
                 ->descriptionIcon('heroicon-o-exclamation-triangle')
                 ->color($atRiskGoals > 0 ? 'danger' : 'success'),
+            Stat::make('Active Loan Balance', 'PHP ' . number_format($activeLoanBalance, 2))
+                ->description($loans->where('status', Loan::STATUS_ACTIVE)->count() . ' active loans')
+                ->descriptionIcon('heroicon-o-credit-card')
+                ->color('info'),
+            Stat::make('Pending Billings', 'PHP ' . number_format((float) $pendingBillings->sum('amount'), 2))
+                ->description($pendingBillings->count() . ' awaiting payment')
+                ->descriptionIcon('heroicon-o-bolt')
+                ->color($pendingBillings->isNotEmpty() ? 'warning' : 'success'),
         ];
     }
 
